@@ -100,7 +100,7 @@ window.AtlasCharts = (() => {
     });
   }
 
-  // 2. Full Regional Series (Ativas / Paralisadas / Extintas + Matrículas)
+  // 2. Full Regional Series (Escolas Ativas: Urbanas vs. Rurais + Inativas)
   function renderRegionalSeriesChart(canvasId, serieCariri) {
     destroy(canvasId);
     const ctx = document.getElementById(canvasId);
@@ -114,39 +114,25 @@ window.AtlasCharts = (() => {
         labels: anos,
         datasets: [
           {
-            label: "Ativas",
-            data: serieCariri.map((d) => d.ativas),
+            label: "Urbanas Ativas",
+            data: serieCariri.map((d) => d.urbanas_ativas || 0),
+            backgroundColor: "#2563ebdd",
+            stack: "esc",
+            borderRadius: 3,
+          },
+          {
+            label: "Rurais Ativas",
+            data: serieCariri.map((d) => d.rurais_ativas || 0),
             backgroundColor: c.teal + "dd",
             stack: "esc",
             borderRadius: 3,
-            yAxisID: "y",
           },
           {
-            label: "Paralisadas",
-            data: serieCariri.map((d) => d.paralisadas),
-            backgroundColor: c.ochre + "dd",
+            label: "Inativas (Urb. + Rur.)",
+            data: serieCariri.map((d) => d.inativas || 0),
+            backgroundColor: c.ochre + "cc",
             stack: "esc",
             borderRadius: 3,
-            yAxisID: "y",
-          },
-          {
-            label: "Extintas",
-            data: serieCariri.map((d) => d.extintas),
-            backgroundColor: c.red + "dd",
-            stack: "esc",
-            borderRadius: 3,
-            yAxisID: "y",
-          },
-          {
-            type: "line",
-            label: "Matrículas Rurais",
-            data: serieCariri.map((d) => d.matriculas),
-            borderColor: c.slate,
-            backgroundColor: c.slate,
-            borderWidth: 2.6,
-            pointRadius: 4,
-            tension: 0.25,
-            yAxisID: "y1",
           },
         ],
       },
@@ -161,25 +147,17 @@ window.AtlasCharts = (() => {
           x: { stacked: true, ticks: { color: c.text }, grid: { display: false } },
           y: {
             stacked: true,
-            title: { display: true, text: "Escolas (Censo)", color: c.text, font: { size: 11 } },
+            beginAtZero: true,
+            title: { display: true, text: "Escolas (Urbanas + Rurais)", color: c.text, font: { size: 11 } },
             ticks: { color: c.text },
             grid: { color: c.grid },
-          },
-          y1: {
-            position: "right",
-            title: { display: true, text: "Matrículas", color: c.slate, font: { size: 11 } },
-            ticks: {
-              color: c.slate,
-              callback: (v) => `${(v / 1000).toFixed(0)}k`,
-            },
-            grid: { drawOnChartArea: false },
           },
         },
       },
     });
   }
 
-  // 3. Inactivity Time Series (TP_SITUACAO_FUNCIONAMENTO: 2=Paralisada, 3=Extinta no ano, 4=Extinta anos anteriores)
+  // 3. Enrollments Comparison: Urbanas vs. Rurais
   function renderInactivitySeriesChart(canvasId, serieCariri) {
     destroy(canvasId);
     const ctx = document.getElementById(canvasId);
@@ -187,44 +165,31 @@ window.AtlasCharts = (() => {
     const c = themeColors();
     const anos = serieCariri.map((d) => d.ano);
 
-    const paralisadas = serieCariri.map((d) => d.paralisadas || 0);
-    const extintas = serieCariri.map((d) => d.extintas || 0);
-    const extintasAnt = serieCariri.map((d) => d.extintas_anteriores || 0);
-    const totalInativas = serieCariri.map((d) => (d.paralisadas || 0) + (d.extintas || 0) + (d.extintas_anteriores || 0));
-
     instances[canvasId] = new Chart(ctx, {
       type: "bar",
       data: {
         labels: anos,
         datasets: [
           {
-            label: "Paralisadas (Cód. 2)",
-            data: paralisadas,
-            backgroundColor: c.ochre + "dd",
-            stack: "inat",
+            label: "Matrículas Urbanas",
+            data: serieCariri.map((d) => d.matriculas_urbanas || 0),
+            backgroundColor: "#2563ebdd",
+            stack: "mat",
             borderRadius: 3,
             order: 2,
           },
           {
-            label: "Extintas no Ano (Cód. 3)",
-            data: extintas,
-            backgroundColor: c.red + "dd",
-            stack: "inat",
-            borderRadius: 3,
-            order: 2,
-          },
-          {
-            label: "Extintas Anos Ant. (Cód. 4)",
-            data: extintasAnt,
-            backgroundColor: "#7c5cbfcc",
-            stack: "inat",
+            label: "Matrículas Rurais",
+            data: serieCariri.map((d) => d.matriculas_rurais || 0),
+            backgroundColor: c.teal + "dd",
+            stack: "mat",
             borderRadius: 3,
             order: 2,
           },
           {
             type: "line",
-            label: "Total Inativas (2 + 3 + 4)",
-            data: totalInativas,
+            label: "Total de Matrículas",
+            data: serieCariri.map((d) => d.matriculas || 0),
             borderColor: c.slate,
             backgroundColor: c.slate,
             borderWidth: 2.6,
@@ -242,7 +207,7 @@ window.AtlasCharts = (() => {
           legend: { position: "bottom", labels: { color: c.text, font: { size: 11 } } },
           tooltip: {
             callbacks: {
-              label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString("pt-BR")} escolas`,
+              label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString("pt-BR")} matrículas`,
             },
           },
         },
@@ -251,8 +216,11 @@ window.AtlasCharts = (() => {
           y: {
             stacked: true,
             beginAtZero: true,
-            title: { display: true, text: "Escolas Rurais Inativas", color: c.text, font: { size: 11 } },
-            ticks: { color: c.text },
+            title: { display: true, text: "Matrículas (Urbanas + Rurais)", color: c.text, font: { size: 11 } },
+            ticks: {
+              color: c.text,
+              callback: (v) => `${(v / 1000).toFixed(0)}k`,
+            },
             grid: { color: c.grid },
           },
         },

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="referrer" content="no-referrer" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://server.arcgisonline.com https://basemaps.cartocdn.com https://*.google.com https://*.tile.openstreetmap.org; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';" />
-  <title>Atlas da Educação Rural na Região do Cariri (2016–2025)</title>
-  <meta name="description" content="Atlas geoespacial interativo das escolas rurais da Educação Básica nos 29 municípios da Região do Cariri (CE), com dados do Censo Escolar INEP 2016–2025." />
+  <title>Atlas da Educação Básica no Cariri — Urbanas e Rurais (2016–2025)</title>
+  <meta name="description" content="Atlas geoespacial interativo das escolas urbanas e rurais da Educação Básica nos 29 municípios da Região do Cariri (CE), com dados do Censo Escolar INEP 2016–2025." />
 
   <!-- Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -40,8 +40,8 @@
         </svg>
       </div>
       <div class="brand-text">
-        <h1>Atlas da <span class="brand-highlight">Educação Rural</span> na Região do Cariri</h1>
-        <p>Escolas Rurais · 29 Municípios (CE) · Censo Escolar INEP 2016–2025 · SIG EPSG:4326</p>
+        <h1>Atlas da <span class="brand-highlight">Educação Básica</span> na Região do Cariri</h1>
+        <p>Escolas Urbanas e Rurais · 29 Municípios (CE) · Censo Escolar INEP 2016–2025 · SIG EPSG:4326</p>
       </div>
     </div>
 
@@ -63,11 +63,17 @@
     <div class="control-group control-filters">
       <label class="field-label" for="sel-indicator">Indicador</label>
       <select id="sel-indicator">
-        <option value="ativas">Escolas Rurais Ativas (anual)</option>
-        <option value="total_matriculas">Matrículas Rurais (anual)</option>
-        <option value="total_docentes">Docentes Rurais (anual)</option>
+        <option value="ativas">Escolas Ativas — Urbanas + Rurais (anual)</option>
+        <option value="urbanas_ativas">Escolas Urbanas Ativas (anual)</option>
+        <option value="rurais_ativas">Escolas Rurais Ativas (anual)</option>
+        <option value="total_matriculas">Matrículas Totais — Urbanas + Rurais (anual)</option>
+        <option value="matriculas_urbanas">Matrículas Urbanas (anual)</option>
+        <option value="matriculas_rurais">Matrículas Rurais (anual)</option>
+        <option value="total_docentes">Docentes Totais — Urbanos + Rurais (anual)</option>
+        <option value="docentes_urbanos">Docentes Urbanos (anual)</option>
+        <option value="docentes_rurais">Docentes Rurais (anual)</option>
         <option value="razao_aluno_docente">Razão Alunos / Docente (anual)</option>
-        <option value="inativas">Escolas Inativas — Paralisadas + Extintas (anual)</option>
+        <option value="inativas">Escolas Inativas — Urbanas + Rurais (anual)</option>
         <option value="densidade_ativas_100km2">Densidade de Escolas Ativas / 100 km² (anual)</option>
         <option value="saldo_ativas_2016_2025">Saldo de Escolas Ativas (2016–2025)</option>
         <option value="var_pct_ativas_2016_2025">Variação % de Escolas Ativas (2016–2025)</option>
@@ -97,10 +103,12 @@
 
       <label class="field-label" for="sel-pins">Pinos</label>
       <select id="sel-pins">
-        <option value="ALL" selected>Todas as Escolas</option>
+        <option value="ALL" selected>Todas (Urbanas + Rurais)</option>
+        <option value="URBANA">Somente Urbanas</option>
+        <option value="RURAL">Somente Rurais</option>
         <option value="ATIVAS">Somente Ativas</option>
         <option value="INATIVAS">Somente Inativas</option>
-        <option value="GPS_ONLY">Somente GPS Oficial INEP</option>
+        <option value="GPS_ONLY">Somente Geocodificadas (QGIS)</option>
         <option value="NONE">Ocultar Pinos</option>
       </select>
     </div>
@@ -198,7 +206,7 @@
 
             <div id="sidebar-schools-section" class="section-card flex-fill" style="display:none;">
               <h3>
-                Escolas Rurais (View)
+                Escolas do Município (Urbanas e Rurais)
                 <span id="sidebar-school-count" class="badge badge-neutral">0</span>
               </h3>
               <input id="sidebar-school-search" type="search" placeholder="Filtrar escola por nome..." style="width:100%;margin-bottom:6px;flex-shrink:0;" />
@@ -221,7 +229,7 @@
           <div class="page-title-row">
             <div>
               <h2>Análise Regional &amp; Série Histórica (2016–2025)</h2>
-              <p>Evolução decenal das escolas rurais no Cariri e série histórica de inatividade (situações 2, 3 e 4 do Censo Escolar).</p>
+              <p>Evolução decenal comparativa entre escolas urbanas e rurais no Cariri (ativas, inativas, matrículas e docentes — 2016–2025).</p>
             </div>
           </div>
 
@@ -229,11 +237,11 @@
 
           <div class="grid-2">
             <div class="section-card">
-              <h3>Escolas por Situação &amp; Matrículas (Cariri)</h3>
+              <h3>Escolas Ativas: Urbanas vs. Rurais (2016–2025)</h3>
               <div class="chart-wrap-lg"><canvas id="chart-regional-series"></canvas></div>
             </div>
             <div class="section-card">
-              <h3>Série Histórica de Inatividade (Cód. 2, 3 e 4) — Cariri</h3>
+              <h3>Matrículas: Urbanas vs. Rurais (2016–2025)</h3>
               <div class="chart-wrap-lg"><canvas id="chart-benchmark"></canvas></div>
             </div>
           </div>
@@ -250,11 +258,11 @@
                   <thead>
                     <tr>
                       <th>Ano</th>
-                      <th class="num">Total</th>
-                      <th class="num">Ativas</th>
-                      <th class="num">Paralis.</th>
-                      <th class="num">Extintas</th>
-                      <th class="num">Matrículas</th>
+                      <th class="num">Urb. Ativ.</th>
+                      <th class="num">Rur. Ativ.</th>
+                      <th class="num">Inativas</th>
+                      <th class="num">Mat. Urb.</th>
+                      <th class="num">Mat. Rur.</th>
                       <th class="num">Docentes</th>
                       <th class="num">Al./Doc.</th>
                     </tr>
@@ -319,8 +327,8 @@
         <div class="container">
           <div class="page-title-row">
             <div>
-              <h2>Catálogo de Escolas Rurais (<code>tb_escolas_rurais_mapa</code>)</h2>
-              <p>Exploração completa dos 6.445 registros anuais (900 escolas rurais únicas) filtrados para o Cariri.</p>
+              <h2>Catálogo de Escolas — Urbanas e Rurais (<code>escolas_cariri</code>)</h2>
+              <p>Exploração completa dos 14.548 registros anuais (1.859 escolas urbanas e rurais únicas) da Região do Cariri.</p>
             </div>
             <button id="btn-export-cat-csv" class="btn btn-primary">⬇ Exportar Filtro (CSV)</button>
           </div>
@@ -334,6 +342,11 @@
               </select>
               <select id="cat-mun">
                 <option value="ALL">Todos os 29 municípios</option>
+              </select>
+              <select id="cat-loc">
+                <option value="ALL">Todas as localizações</option>
+                <option value="1">Urbana</option>
+                <option value="2">Rural</option>
               </select>
               <select id="cat-sit">
                 <option value="ALL">Todas as situações</option>
@@ -364,8 +377,8 @@
                   <th>Situação</th>
                   <th class="num">Matrículas</th>
                   <th class="num">Docentes</th>
-                  <th class="num">Func.</th>
-                  <th>Alerta Censo</th>
+                  <th>Localização</th>
+                  <th>Geocodificação</th>
                 </tr>
               </thead>
               <tbody id="tbody-catalog"></tbody>

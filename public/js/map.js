@@ -6,31 +6,91 @@ window.AtlasMap = (() => {
   const INDICATORS = {
     ativas: {
       id: "ativas",
-      label: "Escolas Rurais Ativas",
+      label: "Escolas Ativas (Urbanas + Rurais)",
       unit: "escolas",
       type: "anual",
       diverging: false,
       palette: ["#fef3d6", "#f8c77a", "#e68a45", "#c5532d", "#7f2715"],
       format: (v) => fmtInt(v),
-      desc: "Total de escolas rurais em atividade (TP_SITUACAO_FUNCIONAMENTO = 1) no ano selecionado.",
+      desc: "Total de escolas urbanas e rurais em atividade (TP_SITUACAO_FUNCIONAMENTO = 1) no ano selecionado.",
+    },
+    urbanas_ativas: {
+      id: "urbanas_ativas",
+      label: "Escolas Urbanas Ativas",
+      unit: "escolas",
+      type: "anual",
+      diverging: false,
+      palette: ["#e8f1fb", "#adcbf3", "#649ee6", "#2563eb", "#1e3a8a"],
+      format: (v) => fmtInt(v),
+      desc: "Total de escolas urbanas em atividade (TP_LOCALIZACAO = 1) no ano selecionado.",
+    },
+    rurais_ativas: {
+      id: "rurais_ativas",
+      label: "Escolas Rurais Ativas",
+      unit: "escolas",
+      type: "anual",
+      diverging: false,
+      palette: ["#e6f5ef", "#a7dfc8", "#55bd96", "#1f8a65", "#11503b"],
+      format: (v) => fmtInt(v),
+      desc: "Total de escolas rurais em atividade (TP_LOCALIZACAO = 2) no ano selecionado.",
     },
     total_matriculas: {
       id: "total_matriculas",
-      label: "Matrículas Rurais",
+      label: "Matrículas Totais (Urbanas + Rurais)",
       unit: "matrículas",
       type: "anual",
       diverging: false,
       palette: ["#e6f4f1", "#a6d8ce", "#5bb0a5", "#247e7a", "#12494d"],
       format: (v) => fmtInt(v),
-      desc: "Total de matrículas na educação básica em escolas rurais no ano selecionado.",
+      desc: "Total de matrículas na educação básica (escolas urbanas e rurais) no ano selecionado.",
+    },
+    matriculas_urbanas: {
+      id: "matriculas_urbanas",
+      label: "Matrículas Urbanas",
+      unit: "matrículas",
+      type: "anual",
+      diverging: false,
+      palette: ["#e8f1fb", "#adcbf3", "#649ee6", "#2563eb", "#1e3a8a"],
+      format: (v) => fmtInt(v),
+      desc: "Total de matrículas em escolas urbanas (TP_LOCALIZACAO = 1) no ano selecionado.",
+    },
+    matriculas_rurais: {
+      id: "matriculas_rurais",
+      label: "Matrículas Rurais",
+      unit: "matrículas",
+      type: "anual",
+      diverging: false,
+      palette: ["#e6f5ef", "#a7dfc8", "#55bd96", "#1f8a65", "#11503b"],
+      format: (v) => fmtInt(v),
+      desc: "Total de matrículas em escolas rurais (TP_LOCALIZACAO = 2) no ano selecionado.",
     },
     total_docentes: {
       id: "total_docentes",
-      label: "Docentes Rurais",
+      label: "Docentes Totais (Urbanos + Rurais)",
       unit: "docentes",
       type: "anual",
       diverging: false,
       palette: ["#edf2f7", "#b8cde0", "#76a2c7", "#3a72a3", "#18416b"],
+      format: (v) => fmtInt(v),
+      desc: "Total de docentes atuantes em escolas urbanas e rurais no ano selecionado.",
+    },
+    docentes_urbanos: {
+      id: "docentes_urbanos",
+      label: "Docentes Urbanos",
+      unit: "docentes",
+      type: "anual",
+      diverging: false,
+      palette: ["#e8f1fb", "#adcbf3", "#649ee6", "#2563eb", "#1e3a8a"],
+      format: (v) => fmtInt(v),
+      desc: "Total de docentes atuantes em escolas urbanas no ano selecionado.",
+    },
+    docentes_rurais: {
+      id: "docentes_rurais",
+      label: "Docentes Rurais",
+      unit: "docentes",
+      type: "anual",
+      diverging: false,
+      palette: ["#e6f5ef", "#a7dfc8", "#55bd96", "#1f8a65", "#11503b"],
       format: (v) => fmtInt(v),
       desc: "Total de docentes atuantes em escolas rurais no ano selecionado.",
     },
@@ -42,7 +102,7 @@ window.AtlasMap = (() => {
       diverging: false,
       palette: ["#f3effa", "#cfc2eb", "#9c82d4", "#6a4db3", "#3e2378"],
       format: (v) => (v == null ? "—" : Number(v).toFixed(1).replace(".", ",")),
-      desc: "Média de matrículas por docente nas escolas rurais do município.",
+      desc: "Média de matrículas por docente nas escolas urbanas e rurais do município.",
     },
     inativas: {
       id: "inativas",
@@ -52,7 +112,7 @@ window.AtlasMap = (() => {
       diverging: false,
       palette: ["#fdece8", "#f7b9aa", "#e57863", "#bf3b2c", "#781512"],
       format: (v) => fmtInt(v),
-      desc: "Escolas rurais paralisadas ou extintas registradas no Censo no ano selecionado.",
+      desc: "Escolas urbanas e rurais paralisadas ou extintas registradas no Censo no ano selecionado.",
     },
     densidade_ativas_100km2: {
       id: "densidade_ativas_100km2",
@@ -62,7 +122,7 @@ window.AtlasMap = (() => {
       diverging: false,
       palette: ["#f0f7e6", "#c6e2a5", "#8bc35d", "#4d9132", "#22571a"],
       format: (v) => (v == null ? "—" : Number(v).toFixed(2).replace(".", ",")),
-      desc: "Normalização espacial: escolas rurais ativas por 100 km² de área territorial (IBGE).",
+      desc: "Normalização espacial: escolas ativas (urbanas + rurais) por 100 km² de área territorial (IBGE).",
     },
     saldo_ativas_2016_2025: {
       id: "saldo_ativas_2016_2025",
@@ -72,7 +132,7 @@ window.AtlasMap = (() => {
       diverging: true,
       palette: ["#9e2020", "#df6c55", "#f3efe4", "#5eb597", "#186b52"],
       format: (v) => (v > 0 ? `+${fmtInt(v)}` : fmtInt(v)),
-      desc: "Diferença absoluta entre escolas rurais ativas em 2025 e 2016 (tb_resumo_municipio_periodo).",
+      desc: "Diferença absoluta entre escolas ativas (urbanas + rurais) em 2025 e 2016.",
     },
     var_pct_ativas_2016_2025: {
       id: "var_pct_ativas_2016_2025",
@@ -82,7 +142,7 @@ window.AtlasMap = (() => {
       diverging: true,
       palette: ["#9e2020", "#df6c55", "#f3efe4", "#5eb597", "#186b52"],
       format: (v) => (v == null ? "—" : `${v > 0 ? "+" : ""}${Number(v).toFixed(1).replace(".", ",")}%`),
-      desc: "Variação percentual de escolas rurais ativas no decênio 2016–2025.",
+      desc: "Variação percentual de escolas ativas (urbanas + rurais) no decênio 2016–2025.",
     },
     var_pct_matriculas_2016_2025: {
       id: "var_pct_matriculas_2016_2025",
@@ -92,7 +152,7 @@ window.AtlasMap = (() => {
       diverging: true,
       palette: ["#9e2020", "#df6c55", "#f3efe4", "#5eb597", "#186b52"],
       format: (v) => (v == null ? "—" : `${v > 0 ? "+" : ""}${Number(v).toFixed(1).replace(".", ",")}%`),
-      desc: "Variação percentual de matrículas rurais entre 2016 e 2025.",
+      desc: "Variação percentual de matrículas totais (urbanas + rurais) entre 2016 e 2025.",
     },
   };
 
@@ -541,7 +601,7 @@ window.AtlasMap = (() => {
     let gpsCount = 0;
 
     for (const e of data.escolas) {
-      const [ano, codEnt, nome, codMun, dep, sit, mat, doc, func, alerta] = e;
+      const [ano, codEnt, nome, codMun, dep, sit, mat, doc, loc, alerta] = e;
       if (ano !== state.year) continue;
 
       const munInfo = data.periodo[String(codMun)];
@@ -549,6 +609,8 @@ window.AtlasMap = (() => {
       if (state.rgi !== "ALL" && munInfo.NM_RGI !== state.rgi) continue;
       if (state.selectedMun && String(codMun) !== state.selectedMun) continue;
 
+      if (pinFilter === "URBANA" && loc !== 1) continue;
+      if (pinFilter === "RURAL" && loc !== 2) continue;
       if (pinFilter === "ATIVAS" && sit !== 1) continue;
       if (pinFilter === "INATIVAS" && sit === 1) continue;
 
@@ -568,15 +630,19 @@ window.AtlasMap = (() => {
           <h4>${escapeHtml(nome)}</h4>
           <div style="margin-bottom:6px;display:flex;gap:6px;flex-wrap:wrap;">
             <span style="background:${sitColor}22;color:${sitColor};padding:2px 7px;border-radius:999px;font-weight:700;font-size:0.7rem;">${escapeHtml(SIT_LABELS[sit] || "—")}</span>
+            <span style="background:${loc === 1 ? "#2563eb22" : "#1f8a6522"};color:${loc === 1 ? "#1d4ed8" : "#15803d"};padding:2px 7px;border-radius:999px;font-weight:700;font-size:0.7rem;">
+              ${loc === 1 ? "Urbana" : loc === 2 ? "Rural" : "—"}
+            </span>
             <span style="background:${isGps ? "#0f766e22" : "#ca8a0422"};color:${isGps ? "#0f766e" : "#a16207"};padding:2px 7px;border-radius:999px;font-weight:700;font-size:0.7rem;">
-              ${isGps ? "GPS Oficial INEP" : "Aprox. Município"}
+              ${isGps ? "Geocodificada (QGIS)" : "Aprox. Município"}
             </span>
           </div>
           <div class="sp-row"><span>Cód. INEP</span><b class="mono">${Number(codEnt)}</b></div>
           <div class="sp-row"><span>Município</span><b>${escapeHtml(munInfo.NO_MUNICIPIO)}</b></div>
+          <div class="sp-row"><span>Localização</span><b>${loc === 1 ? "Urbana" : loc === 2 ? "Rural" : "—"}</b></div>
           <div class="sp-row"><span>Dependência</span><b>${escapeHtml(DEP_LABELS[dep] || "—")}</b></div>
           <div class="sp-row"><span>Matrículas (${Number(ano)})</span><b>${fmtInt(mat)}</b></div>
-          <div class="sp-row"><span>Docentes / Func.</span><b>${fmtInt(doc)} / ${fmtInt(func)}</b></div>
+          <div class="sp-row"><span>Docentes</span><b>${fmtInt(doc)}</b></div>
           ${addr ? `<div style="margin-top:6px;font-size:0.73rem;color:#52636b;"><b>Endereço:</b> ${escapeHtml(addr)}</div>` : ""}
           <div style="margin-top:4px;font-size:0.7rem;color:#788890;" class="mono">Lat: ${safeLat} · Lon: ${safeLon}</div>
           ${alerta ? `<div style="margin-top:4px;color:#c5532d;font-weight:700;font-size:0.72rem;">⚠ Alerta Censo: Ativa sem equipe/alunos</div>` : ""}

@@ -5,6 +5,7 @@
 (() => {
   const DEP_LABELS = { 1: "Federal", 2: "Estadual", 3: "Municipal", 4: "Privada" };
   const SIT_LABELS = { 1: "Em Atividade", 2: "Paralisada", 3: "Extinta" };
+  const LOC_LABELS = { 1: "Urbana", 2: "Rural" };
   const SIT_BADGE = { 1: "badge-ativa", 2: "badge-paralisada", 3: "badge-extinta" };
 
   let DATA = null;
@@ -66,34 +67,42 @@
       ano: year,
       total_escolas: 0,
       ativas: 0,
+      urbanas_ativas: 0,
+      rurais_ativas: 0,
       inativas: 0,
       paralisadas: 0,
       extintas: 0,
       matriculas: 0,
+      matriculas_urbanas: 0,
+      matriculas_rurais: 0,
       docentes: 0,
-      funcionarios: 0,
+      docentes_urbanos: 0,
+      docentes_rurais: 0,
       municipais: 0,
       estaduais: 0,
       federais: 0,
       privadas: 0,
-      alertas: 0,
     };
     for (const c of codes) {
       const r = bucket[c];
       if (!r) continue;
-      out.total_escolas += r.total_escolas_rurais || 0;
+      out.total_escolas += r.total_escolas || 0;
       out.ativas += r.ativas || 0;
+      out.urbanas_ativas += r.urbanas_ativas || 0;
+      out.rurais_ativas += r.rurais_ativas || 0;
       out.inativas += r.inativas || 0;
       out.paralisadas += r.paralisadas || 0;
       out.extintas += r.extintas || 0;
       out.matriculas += r.total_matriculas || 0;
+      out.matriculas_urbanas += r.matriculas_urbanas || 0;
+      out.matriculas_rurais += r.matriculas_rurais || 0;
       out.docentes += r.total_docentes || 0;
-      out.funcionarios += r.total_funcionarios || 0;
+      out.docentes_urbanos += r.docentes_urbanos || 0;
+      out.docentes_rurais += r.docentes_rurais || 0;
       out.municipais += r.dep_municipal || 0;
       out.estaduais += r.dep_estadual || 0;
       out.federais += r.dep_federal || 0;
       out.privadas += r.dep_privada || 0;
-      out.alertas += r.ativas_sem_equipe_ou_alunos || 0;
     }
     out.razao = out.docentes > 0 ? out.matriculas / out.docentes : 0;
     return out;
@@ -108,9 +117,9 @@
     const pct = y16.ativas > 0 ? (saldo / y16.ativas) * 100 : 0;
 
     document.getElementById("kpi-ativas").textContent = fmtInt(cur.ativas);
-    document.getElementById("kpi-ativas-sub").textContent = `${codes.length} mun. · ${state.year}`;
+    document.getElementById("kpi-ativas-sub").textContent = `${fmtInt(cur.urbanas_ativas)} urb. · ${fmtInt(cur.rurais_ativas)} rur.`;
     document.getElementById("kpi-matriculas").textContent = fmtInt(cur.matriculas);
-    document.getElementById("kpi-matriculas-sub").textContent = `${fmtDec(cur.ativas ? cur.matriculas / cur.ativas : 0)} alunos/escola`;
+    document.getElementById("kpi-matriculas-sub").textContent = `${fmtInt(cur.matriculas_urbanas)} urb. · ${fmtInt(cur.matriculas_rurais)} rur.`;
     document.getElementById("kpi-docentes").textContent = fmtInt(cur.docentes);
     document.getElementById("kpi-docentes-sub").textContent = `Razão ${fmtDec(cur.razao)} al./doc.`;
     document.getElementById("kpi-inativas").textContent = fmtInt(cur.inativas);
@@ -281,7 +290,7 @@
     } else {
       schoolListEl.innerHTML = munSchools
         .map((e) => {
-          const [, codEnt, nome, , dep, sit, mat, doc, , alerta] = e;
+          const [, codEnt, nome, , dep, sit, mat, doc, loc] = e;
           const geo = DATA.escolas_geo?.[String(codEnt)];
           const isGps = geo && geo[2] === 1;
           return `
@@ -292,11 +301,11 @@
               </div>
               <div class="school-item-meta">
                 <span class="mono">INEP ${Number(codEnt)}</span>
+                <span><b>${esc(LOC_LABELS[loc] || "—")}</b></span>
                 <span>${esc(DEP_LABELS[dep] || "—")}</span>
                 <span>Matr.: <b>${fmtInt(mat)}</b></span>
                 <span>Doc.: <b>${fmtInt(doc)}</b></span>
-                <span class="badge badge-neutral">${isGps ? "GPS INEP" : "Aprox."}</span>
-                ${alerta ? `<span class="badge badge-alerta">Alerta Censo</span>` : ""}
+                <span class="badge badge-neutral">${isGps ? "QGIS Geo" : "Aprox."}</span>
               </div>
             </div>
           `;
@@ -323,17 +332,17 @@
       <div class="kpi-big">
         <div class="label">Escolas Únicas Catalogadas (2016–2025)</div>
         <div class="value tabular">${fmtInt(DATA.metadata.total_escolas_unicas)}</div>
-        <div class="sub">${fmtInt(DATA.metadata.total_registros_view)} registros escola-ano na view tb_escolas_rurais_mapa</div>
+        <div class="sub">${fmtInt(DATA.metadata.total_registros_view)} registros escola-ano (Urbanas + Rurais)</div>
       </div>
       <div class="kpi-big">
-        <div class="label">Escolas Ativas (2016 → 2025)</div>
+        <div class="label">Escolas Ativas — Urb. + Rur. (2016 → 2025)</div>
         <div class="value tabular">${fmtInt(y16.ativas)} → ${fmtInt(y25.ativas)}</div>
-        <div class="sub ${saldoAtivas < 0 ? "delta-neg" : "delta-pos"}">Saldo: ${saldoAtivas > 0 ? "+" : ""}${fmtInt(saldoAtivas)} (${fmtPct(pctAtivas)})</div>
+        <div class="sub ${saldoAtivas < 0 ? "delta-neg" : "delta-pos"}">2025: ${fmtInt(y25.urbanas_ativas)} urb. · ${fmtInt(y25.rurais_ativas)} rur. (${fmtPct(pctAtivas)})</div>
       </div>
       <div class="kpi-big">
-        <div class="label">Matrículas Rurais (2016 → 2025)</div>
+        <div class="label">Matrículas — Urb. + Rur. (2016 → 2025)</div>
         <div class="value tabular">${fmtInt(y16.matriculas)} → ${fmtInt(y25.matriculas)}</div>
-        <div class="sub ${pctMat < 0 ? "delta-neg" : "delta-pos"}">Variação decenal: ${fmtPct(pctMat)}</div>
+        <div class="sub ${pctMat < 0 ? "delta-neg" : "delta-pos"}">2025: ${fmtInt(y25.matriculas_urbanas)} urb. · ${fmtInt(y25.matriculas_rurais)} rur. (${fmtPct(pctMat)})</div>
       </div>
       <div class="kpi-big">
         <div class="label">Razão Alunos / Docente (${state.year})</div>
@@ -354,11 +363,11 @@
         (r) => `
         <tr>
           <td class="mono"><b>${r.ano}</b></td>
-          <td class="num tabular">${fmtInt(r.total_escolas)}</td>
-          <td class="num tabular"><b>${fmtInt(r.ativas)}</b></td>
-          <td class="num tabular">${fmtInt(r.paralisadas)}</td>
-          <td class="num tabular">${fmtInt(r.extintas)}</td>
-          <td class="num tabular">${fmtInt(r.matriculas)}</td>
+          <td class="num tabular"><b>${fmtInt(r.urbanas_ativas)}</b></td>
+          <td class="num tabular"><b>${fmtInt(r.rurais_ativas)}</b></td>
+          <td class="num tabular">${fmtInt(r.inativas)}</td>
+          <td class="num tabular">${fmtInt(r.matriculas_urbanas)}</td>
+          <td class="num tabular">${fmtInt(r.matriculas_rurais)}</td>
           <td class="num tabular">${fmtInt(r.docentes)}</td>
           <td class="num tabular">${fmtDec(r.razao)}</td>
         </tr>
@@ -454,6 +463,7 @@
   function getFilteredCatalogRows() {
     const q = (document.getElementById("cat-search")?.value || "").toLowerCase().trim();
     const mun = document.getElementById("cat-mun")?.value || "ALL";
+    const loc = document.getElementById("cat-loc")?.value || "ALL";
     const sit = document.getElementById("cat-sit")?.value || "ALL";
     const dep = document.getElementById("cat-dep")?.value || "ALL";
     const yearMode = document.getElementById("cat-year-mode")?.value || "SELECTED";
@@ -461,6 +471,7 @@
     return DATA.escolas.filter((e) => {
       if (yearMode === "SELECTED" && e[0] !== state.year) return false;
       if (mun !== "ALL" && String(e[3]) !== mun) return false;
+      if (loc !== "ALL" && String(e[8]) !== loc) return false;
       if (sit !== "ALL" && String(e[5]) !== sit) return false;
       if (dep !== "ALL" && String(e[4]) !== dep) return false;
       if (q && !e[2].toLowerCase().includes(q) && !String(e[1]).includes(q)) return false;
@@ -484,8 +495,10 @@
     const tbody = document.getElementById("tbody-catalog");
     tbody.innerHTML = pageRows
       .map((e) => {
-        const [ano, codEnt, nome, codMun, dep, sit, mat, doc, func, alerta] = e;
+        const [ano, codEnt, nome, codMun, dep, sit, mat, doc, loc] = e;
         const munNome = DATA.periodo[String(codMun)]?.NO_MUNICIPIO || codMun;
+        const geo = DATA.escolas_geo?.[String(codEnt)];
+        const isGps = geo && geo[2] === 1;
         return `
           <tr>
             <td class="mono">${Number(ano)}</td>
@@ -496,8 +509,8 @@
             <td><span class="badge ${SIT_BADGE[sit] || "badge-neutral"}">${esc(SIT_LABELS[sit] || "—")}</span></td>
             <td class="num tabular">${fmtInt(mat)}</td>
             <td class="num tabular">${fmtInt(doc)}</td>
-            <td class="num tabular">${fmtInt(func)}</td>
-            <td>${alerta ? `<span class="badge badge-alerta">Sem Equipe/Alunos</span>` : `<span class="badge badge-neutral">Regular</span>`}</td>
+            <td><span class="badge badge-neutral">${esc(LOC_LABELS[loc] || "—")}</span></td>
+            <td><span class="badge ${isGps ? "badge-ativa" : "badge-neutral"}">${isGps ? "QGIS Geo" : "Aprox."}</span></td>
           </tr>
         `;
       })
@@ -719,7 +732,7 @@
     document.getElementById("btn-export-cat-csv").addEventListener("click", exportCatalogCSV);
 
     // Catalog filters
-    ["cat-search", "cat-mun", "cat-sit", "cat-dep", "cat-year-mode"].forEach((id) => {
+    ["cat-search", "cat-mun", "cat-loc", "cat-sit", "cat-dep", "cat-year-mode"].forEach((id) => {
       document.getElementById(id).addEventListener("input", () => {
         state.catalogPage = 1;
         renderCatalogTab();
