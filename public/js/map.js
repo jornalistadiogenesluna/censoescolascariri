@@ -267,8 +267,8 @@ window.AtlasMap = (() => {
     3: "#dc2626", // Extinta
   };
 
-  function makeSchoolPinIcon(sit, isGps) {
-    const color = PIN_COLORS[sit] || "#475569";
+  function makeSchoolPinIcon(sit, isGps, isActiveZero) {
+    const color = isActiveZero ? "#111111" : (PIN_COLORS[sit] || "#475569");
     const stroke = isGps ? "#ffffff" : "#fde047";
     const dash = isGps ? "" : 'stroke-dasharray="2.2 1.4"';
     const svg = `
@@ -611,8 +611,10 @@ window.AtlasMap = (() => {
 
       if (pinFilter === "URBANA" && loc !== 1) continue;
       if (pinFilter === "RURAL" && loc !== 2) continue;
+      const isActiveZero = sit === 1 && Number(mat) === 0 && Number(doc) === 0;
       if (pinFilter === "ATIVAS" && sit !== 1) continue;
       if (pinFilter === "INATIVAS" && sit === 1) continue;
+      if (pinFilter === "ATIVAS_ZERO" && !isActiveZero) continue;
 
       const geo = data.escolas_geo[String(codEnt)];
       if (!geo) continue;
@@ -621,15 +623,15 @@ window.AtlasMap = (() => {
       if (pinFilter === "GPS_ONLY" && !isGps) continue;
       if (isGps) gpsCount++;
 
-      const marker = L.marker([lat, lon], { icon: makeSchoolPinIcon(sit, isGps) });
-      const sitColor = PIN_COLORS[sit] || "#475569";
+      const marker = L.marker([lat, lon], { icon: makeSchoolPinIcon(sit, isGps, isActiveZero) });
+      const sitColor = isActiveZero ? "#111111" : (PIN_COLORS[sit] || "#475569");
       const safeLat = Number(lat).toFixed(5);
       const safeLon = Number(lon).toFixed(5);
       const popupHtml = `
         <div class="school-popup">
           <h4>${escapeHtml(nome)}</h4>
           <div style="margin-bottom:6px;display:flex;gap:6px;flex-wrap:wrap;">
-            <span style="background:${sitColor}22;color:${sitColor};padding:2px 7px;border-radius:999px;font-weight:700;font-size:0.7rem;">${escapeHtml(SIT_LABELS[sit] || "—")}</span>
+            <span style="background:${sitColor}22;color:${sitColor};padding:2px 7px;border-radius:999px;font-weight:700;font-size:0.7rem;">${isActiveZero ? "Ativa · 0 Matr. / 0 Doc." : escapeHtml(SIT_LABELS[sit] || "—")}</span>
             <span style="background:${loc === 1 ? "#2563eb22" : "#1f8a6522"};color:${loc === 1 ? "#1d4ed8" : "#15803d"};padding:2px 7px;border-radius:999px;font-weight:700;font-size:0.7rem;">
               ${loc === 1 ? "Urbana" : loc === 2 ? "Rural" : "—"}
             </span>
@@ -730,6 +732,7 @@ window.AtlasMap = (() => {
               <span><b style="color:#16a34a">●</b> Ativa</span>
               <span><b style="color:#d97706">●</b> Paral.</span>
               <span><b style="color:#dc2626">●</b> Ext.</span>
+              <span><b style="color:#111111">●</b> Ativa 0/0</span>
             </div>
           </div>`
         : "";
