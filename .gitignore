@@ -1,0 +1,7 @@
+.DS_Store
+Thumbs.db
+.firebase/
+firebase-debug.log
+*.pyc
+__pycache__/
+.env

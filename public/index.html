@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://server.arcgisonline.com https://basemaps.cartocdn.com https://*.google.com https://*.tile.openstreetmap.org; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <title>Atlas da Educação Rural na Região do Cariri (2016–2025)</title>
+  <meta name="description" content="Atlas geoespacial interativo das escolas rurais da Educação Básica nos 29 municípios da Região do Cariri (CE), com dados do Censo Escolar INEP 2016–2025." />
+
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet 1.9.4 -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Leaflet.markercluster 1.5.3 -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
+
+  <!-- Chart.js 4.4.4 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+  <!-- App Styles -->
+  <link rel="stylesheet" href="css/styles.css?v=20261215-2" />
+</head>
+<body>
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+          <line x1="9" y1="3" x2="9" y2="18" />
+          <line x1="15" y1="6" x2="15" y2="21" />
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>Atlas da <span class="brand-highlight">Educação Rural</span> na Região do Cariri</h1>
+        <p>Escolas Rurais · 29 Municípios (CE) · Censo Escolar INEP 2016–2025 · SIG EPSG:4326</p>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Seções do Atlas">
+      <button class="nav-tab active" data-tab="map">🗺️ Mapa Interativo</button>
+      <button class="nav-tab" data-tab="analytics">📈 Análise Regional</button>
+      <button class="nav-tab" data-tab="ranking">🏆 Ranking Municipal</button>
+      <button class="nav-tab" data-tab="catalog">🏫 Catálogo de Escolas</button>
+    </nav>
+
+    <div class="header-actions">
+      <button id="btn-export-geojson" class="icon-btn" title="Baixar GeoJSON enriquecido (WGS 84) pronto para QGIS">⬇ GeoJSON</button>
+      <button id="btn-theme" class="icon-btn" title="Alternar tema claro/escuro">🌙 Escuro</button>
+    </div>
+  </header>
+
+  <!-- GLOBAL CONTROL BAR -->
+  <section id="control-bar" class="control-bar" aria-label="Filtros e Linha do Tempo">
+    <div class="control-group control-filters">
+      <label class="field-label" for="sel-indicator">Indicador</label>
+      <select id="sel-indicator">
+        <option value="ativas">Escolas Rurais Ativas (anual)</option>
+        <option value="total_matriculas">Matrículas Rurais (anual)</option>
+        <option value="total_docentes">Docentes Rurais (anual)</option>
+        <option value="razao_aluno_docente">Razão Alunos / Docente (anual)</option>
+        <option value="inativas">Escolas Inativas — Paralisadas + Extintas (anual)</option>
+        <option value="densidade_ativas_100km2">Densidade de Escolas Ativas / 100 km² (anual)</option>
+        <option value="saldo_ativas_2016_2025">Saldo de Escolas Ativas (2016–2025)</option>
+        <option value="var_pct_ativas_2016_2025">Variação % de Escolas Ativas (2016–2025)</option>
+        <option value="var_pct_matriculas_2016_2025">Variação % de Matrículas (2016–2025)</option>
+      </select>
+
+      <label class="field-label" for="sel-rgi">Região Imediata</label>
+      <select id="sel-rgi">
+        <option value="ALL">Todo o Cariri (29 mun.)</option>
+        <option value="Juazeiro do Norte">RGI Juazeiro do Norte</option>
+        <option value="Brejo Santo">RGI Brejo Santo</option>
+      </select>
+
+      <label class="field-label" for="sel-class">Classes</label>
+      <select id="sel-class">
+        <option value="jenks">Jenks (Quebras Naturais)</option>
+        <option value="quantile">Quantis (5 classes)</option>
+      </select>
+
+      <label class="field-label" for="sel-basemap">Mapa Base</label>
+      <select id="sel-basemap">
+        <option value="esri_street" selected>ESRI World Street Map</option>
+        <option value="carto_voyager">Carto Voyager</option>
+        <option value="google_hybrid">Google Satellite Hybrid</option>
+        <option value="osm">OpenStreetMap</option>
+      </select>
+
+      <label class="field-label" for="sel-pins">Pinos</label>
+      <select id="sel-pins">
+        <option value="ALL" selected>Todas as Escolas</option>
+        <option value="ATIVAS">Somente Ativas</option>
+        <option value="INATIVAS">Somente Inativas</option>
+        <option value="GPS_ONLY">Somente GPS Oficial INEP</option>
+        <option value="NONE">Ocultar Pinos</option>
+      </select>
+    </div>
+
+    <div class="control-right-mobile">
+      <button id="btn-toggle-filters" class="mobile-filter-toggle" type="button" aria-expanded="false">⚙ Filtros</button>
+      <div class="timeline-box">
+        <button id="btn-play" class="play-btn" title="Reproduzir série 2016–2025">&#9654;</button>
+        <span class="field-label">Ano</span>
+        <input id="year-slider" class="year-slider" type="range" min="2016" max="2025" step="1" value="2025" aria-label="Selecionar ano do Censo" />
+        <span id="year-display" class="year-badge">2025</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN VIEWS -->
+  <main class="app-main">
+    <!-- 1. INTERACTIVE MAP VIEW -->
+    <section id="view-map" class="view-panel active">
+      <div class="map-layout">
+        <div class="map-stage">
+          <div id="map"></div>
+
+          <!-- Floating KPI Strip -->
+          <div class="map-kpi-strip">
+            <div class="mini-kpi">
+              <div class="k-label">Escolas Ativas</div>
+              <div id="kpi-ativas" class="k-val tabular">—</div>
+              <div id="kpi-ativas-sub" class="k-sub">—</div>
+            </div>
+            <div class="mini-kpi">
+              <div class="k-label">Matrículas</div>
+              <div id="kpi-matriculas" class="k-val tabular">—</div>
+              <div id="kpi-matriculas-sub" class="k-sub">—</div>
+            </div>
+            <div class="mini-kpi">
+              <div class="k-label">Docentes</div>
+              <div id="kpi-docentes" class="k-val tabular">—</div>
+              <div id="kpi-docentes-sub" class="k-sub">—</div>
+            </div>
+            <div class="mini-kpi">
+              <div class="k-label">Inativas</div>
+              <div id="kpi-inativas" class="k-val tabular">—</div>
+              <div id="kpi-inativas-sub" class="k-sub">—</div>
+            </div>
+            <div class="mini-kpi">
+              <div class="k-label">Saldo 2016–2025</div>
+              <div id="kpi-saldo" class="k-val tabular">—</div>
+              <div id="kpi-saldo-sub" class="k-sub">—</div>
+            </div>
+          </div>
+
+          <!-- Map Back Level Button -->
+          <div class="map-tools">
+            <button id="btn-map-back" class="map-tool-btn" disabled title="Voltar ao nível anterior do mapa">↩ Voltar nível</button>
+          </div>
+
+          <!-- Mobile-only Drawer Trigger -->
+          <button id="btn-mobile-panel" class="mobile-panel-fab" type="button">📊 Painel &amp; Ranking</button>
+
+          <!-- Choropleth Legend -->
+          <div id="map-legend" class="map-legend"></div>
+        </div>
+
+        <!-- Right Inspector Sidebar -->
+        <aside id="map-sidebar" class="sidebar" aria-label="Painel de Detalhes">
+          <div class="sidebar-header">
+            <div>
+              <h2 id="sidebar-title">Região do Cariri</h2>
+              <div id="sidebar-meta" class="sidebar-meta">Carregando dados...</div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button id="btn-clear-mun" class="btn" style="display:none;">✕ Todos</button>
+              <button id="btn-mobile-close-panel" class="btn mobile-close-panel" type="button">✕ Mapa</button>
+            </div>
+          </div>
+
+          <div class="sidebar-body">
+            <div id="sidebar-stats" class="stat-grid"></div>
+
+            <div class="section-card">
+              <h3>Evolução 2016–2025 <span class="badge badge-neutral">Ativas × Matrículas</span></h3>
+              <div class="chart-wrap">
+                <canvas id="sidebar-chart"></canvas>
+              </div>
+            </div>
+
+            <div id="sidebar-ranking-section" class="section-card flex-fill">
+              <h3>
+                Ranking Municipal
+                <span id="sidebar-ranking-badge" class="badge badge-neutral">—</span>
+              </h3>
+              <div id="sidebar-ranking-list" class="mini-ranking-list"></div>
+            </div>
+
+            <div id="sidebar-schools-section" class="section-card flex-fill" style="display:none;">
+              <h3>
+                Escolas Rurais (View)
+                <span id="sidebar-school-count" class="badge badge-neutral">0</span>
+              </h3>
+              <input id="sidebar-school-search" type="search" placeholder="Filtrar escola por nome..." style="width:100%;margin-bottom:6px;flex-shrink:0;" />
+              <div id="sidebar-school-list" class="school-list"></div>
+            </div>
+
+            <div class="section-card sidebar-meta-card" style="color:var(--text-muted);">
+              <h3>Metadados</h3>
+              <strong>Fonte:</strong> Censo Escolar INEP (2016–2025) · Malha Municipal IBGE (WGS 84).
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 2. REGIONAL ANALYTICS VIEW -->
+    <section id="view-analytics" class="view-panel">
+      <div class="page-scroll">
+        <div class="container">
+          <div class="page-title-row">
+            <div>
+              <h2>Análise Regional &amp; Série Histórica (2016–2025)</h2>
+              <p>Evolução decenal das escolas rurais no Cariri e série histórica de inatividade (situações 2, 3 e 4 do Censo Escolar).</p>
+            </div>
+          </div>
+
+          <div id="an-kpi-row" class="kpi-row-4"></div>
+
+          <div class="grid-2">
+            <div class="section-card">
+              <h3>Escolas por Situação &amp; Matrículas (Cariri)</h3>
+              <div class="chart-wrap-lg"><canvas id="chart-regional-series"></canvas></div>
+            </div>
+            <div class="section-card">
+              <h3>Série Histórica de Inatividade (Cód. 2, 3 e 4) — Cariri</h3>
+              <div class="chart-wrap-lg"><canvas id="chart-benchmark"></canvas></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="section-card">
+              <h3>Distribuição por Dependência Administrativa</h3>
+              <div class="chart-wrap-lg"><canvas id="chart-dependency"></canvas></div>
+            </div>
+            <div class="section-card">
+              <h3>Tabela Anual Consolidada — Região do Cariri</h3>
+              <div class="table-wrap" style="max-height:310px;overflow-y:auto;">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Ano</th>
+                      <th class="num">Total</th>
+                      <th class="num">Ativas</th>
+                      <th class="num">Paralis.</th>
+                      <th class="num">Extintas</th>
+                      <th class="num">Matrículas</th>
+                      <th class="num">Docentes</th>
+                      <th class="num">Al./Doc.</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-anual-cariri"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. MUNICIPAL RANKING VIEW -->
+    <section id="view-ranking" class="view-panel">
+      <div class="page-scroll">
+        <div class="container">
+          <div class="page-title-row">
+            <div>
+              <h2>Ranking dos 29 Municípios do Cariri</h2>
+              <p id="ranking-subtitle">Clique em qualquer município da tabela para destacá-lo no mapa.</p>
+            </div>
+            <div class="control-group">
+              <input id="ranking-search" type="search" placeholder="Buscar município ou RGI..." />
+              <button id="btn-export-csv" class="btn btn-primary">⬇ Exportar CSV</button>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <h3>Comparativo Municipal pelo Indicador Ativo</h3>
+            <div style="height:560px;position:relative;">
+              <canvas id="chart-ranking"></canvas>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table id="table-ranking" class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th data-sort="nome">Município ↕</th>
+                  <th data-sort="rgi">RGI ↕</th>
+                  <th class="num" data-sort="val">Indicador Ativo ↕</th>
+                  <th class="num" data-sort="ativas">Ativas ↕</th>
+                  <th class="num" data-sort="inativas">Inativas ↕</th>
+                  <th class="num" data-sort="matriculas">Matrículas ↕</th>
+                  <th class="num" data-sort="docentes">Docentes ↕</th>
+                  <th class="num" data-sort="saldo">Saldo 16–25 ↕</th>
+                  <th class="num" data-sort="area">Área (km²) ↕</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-ranking"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. SCHOOL CATALOG VIEW (tb_escolas_rurais_mapa) -->
+    <section id="view-catalog" class="view-panel">
+      <div class="page-scroll">
+        <div class="container">
+          <div class="page-title-row">
+            <div>
+              <h2>Catálogo de Escolas Rurais (<code>tb_escolas_rurais_mapa</code>)</h2>
+              <p>Exploração completa dos 6.445 registros anuais (900 escolas rurais únicas) filtrados para o Cariri.</p>
+            </div>
+            <button id="btn-export-cat-csv" class="btn btn-primary">⬇ Exportar Filtro (CSV)</button>
+          </div>
+
+          <div class="table-toolbar">
+            <div class="control-group">
+              <input id="cat-search" type="search" placeholder="Buscar por nome ou código INEP..." style="min-width:240px;" />
+              <select id="cat-year-mode">
+                <option value="SELECTED">Apenas ano selecionado no slider</option>
+                <option value="ALL">Todos os anos (2016–2025)</option>
+              </select>
+              <select id="cat-mun">
+                <option value="ALL">Todos os 29 municípios</option>
+              </select>
+              <select id="cat-sit">
+                <option value="ALL">Todas as situações</option>
+                <option value="1">Em Atividade</option>
+                <option value="2">Paralisada</option>
+                <option value="3">Extinta</option>
+              </select>
+              <select id="cat-dep">
+                <option value="ALL">Todas as dependências</option>
+                <option value="3">Municipal</option>
+                <option value="2">Estadual</option>
+                <option value="4">Privada</option>
+                <option value="1">Federal</option>
+              </select>
+            </div>
+            <span id="cat-count" class="field-label">—</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Ano</th>
+                  <th>Cód. INEP</th>
+                  <th>Escola</th>
+                  <th>Município</th>
+                  <th>Dependência</th>
+                  <th>Situação</th>
+                  <th class="num">Matrículas</th>
+                  <th class="num">Docentes</th>
+                  <th class="num">Func.</th>
+                  <th>Alerta Censo</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-catalog"></tbody>
+            </table>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button id="cat-prev" class="btn">← Anterior</button>
+            <button id="cat-next" class="btn">Próxima →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- App Scripts -->
+  <script src="js/map.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
